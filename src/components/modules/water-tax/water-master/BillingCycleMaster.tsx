@@ -40,6 +40,7 @@ interface CategoryMaster {
 interface BillingCycle {
   id: number;
   ZoneID: number;
+  zoneID: number;
   Description: string;
   DescriptionEnglish: string;
   connectionCategoryID: number;
@@ -53,6 +54,7 @@ interface BillingCycle {
   currentPenaltyStartDate?: string;
   currentPenaltyEndDate?: string;
   pendingPenaltyPercent: number;
+  zoneDescription: string;
   pendingPenaltyStartDate?: string;
   pendingPenaltyEndDate?: string;
   status: "Active" | "Inactive";
@@ -68,7 +70,7 @@ export default function BillingCycleMaster({ language }: BillingCycleMasterProps
   const { zones: fetchedZones, loading: zonesLoading } = useZones();
   const [categories, setCategories] = useState<CategoryMaster[]>([]);
   useEffect(() => {
-     if (Array.isArray(fetchedZones)) {
+    if (Array.isArray(fetchedZones)) {
       setZones(
         fetchedZones.map((zone: any) => ({
           ZoneID: zone.ZoneID ?? zone.zoneID ?? zone.id ?? "",
@@ -318,111 +320,111 @@ export default function BillingCycleMaster({ language }: BillingCycleMasterProps
   return (
     <div className="flex-1 h-screen overflow-auto p-2 md:p-3 bg-gradient-to-br from-[#F8FBFF] via-[#EEF5FC] to-[#E9F1FA]">
       {/* Summary Cards (modern flat style) */}
-   <div className="grid grid-cols-2 md:grid-cols-4 gap-1.5 mb-2">
-          {[
-            {
-              label: "Total Cycles",
-              value: cycles.length,
-              color: "#005A9C",
-              icon: Calendar,
-            },
-            {
-              label: "Active Cycles",
-              value: cycles.filter((c) => c.status === "Active").length,
-              color: "green",
-              icon: CheckCircle2,
-            },
-            {
-              label: "Pending Cycles",
-              value: 0,
-              color: "orange",
-              icon: TrendingUp,
-            },
-            {
-              label: "Completed Cycles",
-              value: 2,
-              color: "purple",
-              icon: Activity,
-            },
-          ].map((card, idx) => (
-            <motion.div
-              key={idx}
-              whileHover={{ y: -2, scale: 1.01 }}
-              className="bg-white rounded-lg shadow-lg p-2 border-l-4 relative overflow-hidden"
-              style={{ borderColor: card.color }}
-            >
-              <div className="relative z-10 text-center">
-                <p className="text-[10px] font-semibold text-gray-700">
-                  {card.label}
-                </p>
-                <p
-                  className="text-2xl font-bold"
-                  style={{ color: card.color }}
-                >
-                  {card.value}
-                </p>
-                <p className="text-[9px] text-gray-500">View Details</p>
-              </div>
-            </motion.div>
-          ))}
-        </div>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-1.5 mb-2">
+        {[
+          {
+            label: "Total Cycles",
+            value: cycles.length,
+            color: "#005A9C",
+            icon: Calendar,
+          },
+          {
+            label: "Active Cycles",
+            value: cycles.filter((c) => c.status === "Active").length,
+            color: "green",
+            icon: CheckCircle2,
+          },
+          {
+            label: "Pending Cycles",
+            value: 0,
+            color: "orange",
+            icon: TrendingUp,
+          },
+          {
+            label: "Completed Cycles",
+            value: 2,
+            color: "purple",
+            icon: Activity,
+          },
+        ].map((card, idx) => (
+          <motion.div
+            key={idx}
+            whileHover={{ y: -2, scale: 1.01 }}
+            className="bg-white rounded-lg shadow-lg p-2 border-l-4 relative overflow-hidden"
+            style={{ borderColor: card.color }}
+          >
+            <div className="relative z-10 text-center">
+              <p className="text-[10px] font-semibold text-gray-700">
+                {card.label}
+              </p>
+              <p
+                className="text-2xl font-bold"
+                style={{ color: card.color }}
+              >
+                {card.value}
+              </p>
+              <p className="text-[9px] text-gray-500">View Details</p>
+            </div>
+          </motion.div>
+        ))}
+      </div>
       {/* Table rendering: map IDs to names */}
 
       {/* Action Bar */}
-       <div className="bg-white rounded-lg shadow-md p-2 mb-2 border border-gray-200 flex items-center justify-between">
+      <div className="bg-white rounded-lg shadow-md p-2 mb-2 border border-gray-200 flex items-center justify-between">
         {/* <div className="flex flex-col lg:flex-row gap-4"> */}
-          {/* Search */}
-          <div className="flex-1">
-            <div className="relative w-auto mr-2" >
-               <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search by zone / class / financial year"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-              />
-            </div>
+        {/* Search */}
+        <div className="flex-1">
+          <div className="relative w-auto mr-2" >
+            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Search by zone / class / financial year"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+            />
           </div>
-          {/* Filters */}
-          <div className="flex flex-col sm:flex-row gap-3 mr-2">
-            <select
-              value={formData.zoneID}
-              onChange={(e) => setFormData({ ...formData, zoneID: Number(e.target.value) })}
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-            >
-
-              <option value="">Select Zone</option>
-              {zones.map((zone: Zone) => (
-                <option key={zone.ZoneID} value={zone.ZoneID?.toString() || ""} className="text-xs">
-                  {zone.Description}
-                </option>
-              ))}
-            </select>
-            <select
-              value={selectedCycleType}
-              onChange={(e) => setSelectedCycleType(e.target.value)}
-              className="px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white"
-            >
-              <option value="all">All Cycle Types</option>
-              <option value="Monthly">Monthly</option>
-              <option value="Quarterly">Quarterly</option>
-              <option value="Half-Yearly">Half-Yearly</option>
-              <option value="Yearly">Yearly</option>
-            </select>
-          </div>
-          {/* Add Button */}
-          <button
-            onClick={handleAddNew}
-            className="bg-[#005A9C] text-white px-6 py-2.5 rounded-lg hover:shadow-lg transition-shadow flex items-center gap-2 justify-center whitespace-nowrap"
+        </div>
+        {/* Filters */}
+        <div className="flex flex-col sm:flex-row gap-3 mr-2">
+          <select
+            value={formData.zoneID}
+            onChange={(e) => setFormData({ ...formData, zoneID: Number(e.target.value) })}
+            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
           >
-            <Plus className="h-5 w-5" />
-            Add New Cycle
-          </button>
+
+            <option value="">Select Zone</option>
+            {zones.map((zone: Zone) => (
+              <option key={zone.ZoneID} value={zone.ZoneID?.toString() || ""} className="text-xs">
+                {zone.Description}
+              </option>
+            ))}
+          </select>
+          <select
+            value={selectedCycleType}
+            onChange={(e) => setSelectedCycleType(e.target.value)}
+            className="px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white"
+          >
+            <option value="all">All Cycle Types</option>
+            <option value="Monthly">Monthly</option>
+            <option value="Quarterly">Quarterly</option>
+            <option value="Half-Yearly">Half-Yearly</option>
+            <option value="Yearly">Yearly</option>
+          </select>
+        </div>
+        {/* Add Button */}
+        <button
+          onClick={handleAddNew}
+          className="bg-[#005A9C] text-white px-6 py-2.5 rounded-lg hover:shadow-lg transition-shadow flex items-center gap-2 justify-center whitespace-nowrap"
+        >
+          <Plus className="h-5 w-5" />
+          Add New Cycle
+        </button>
         {/* </div> */}
       </div>
       {/* Table */}
-       <div className="bg-white rounded-lg shadow-lg overflow-hidden border border-gray-200">
+      <div className="bg-white rounded-lg shadow-lg overflow-hidden border border-gray-200">
         <div >
           <table className="w-full">
             <thead className="bg-[#005A9C]  text-white">
@@ -440,66 +442,63 @@ export default function BillingCycleMaster({ language }: BillingCycleMasterProps
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
-              {paginatedCycles.map((cycle, index) => {
-                const zone = zones.find(z => Number(z.ZoneID) === Number(cycle.ZoneID));
-                // Debug: log if zone not found
-                if (!zone) {
-                  // eslint-disable-next-line no-console
-                  console.warn('Zone not found for cycle', { cycleZoneID: cycle.ZoneID, zones });
-                }
-                return (
-                  <tr
-                    key={cycle.id}
-                    className={`hover:bg-blue-50 transition-colors ${index % 2 === 0 ? "bg-white" : "bg-gray-50"}`}
-                  >
-                    <td className="px-3 py-2 text-gray-900 border-r border-gray-200 text-xs">{zone ? zone.Description : <span style={{color:'red'}}>Zone not found</span>}</td>
-                    <td className="px-3 py-2 text-gray-700 border-r border-gray-200 text-xs">{cycle.cycleType}</td>
-                    <td className="px-3 py-2 text-gray-700 border-r border-gray-200 text-xs">{cycle.financialYear}</td>
-                    <td className="px-3 py-2 text-gray-700 border-r border-gray-200 text-xs">{formatDate(cycle.billGenerationDate)}</td>
-                    <td className="px-3 py-2 text-gray-700 border-r border-gray-200 text-xs">{formatDate(cycle.billPeriodStartDate)}</td>
-                    <td className="px-3 py-2 text-gray-700 border-r border-gray-200 text-xs">{formatDate(cycle.billPeriodEndDate)}</td>
-                    <td className="px-3 py-2 text-center border-r border-gray-200">
-                      <span className="inline-flex px-2 py-0.5 rounded-full text-xs bg-green-100 text-green-800 border border-green-300">
-                        {cycle.currentPenaltyPercent}%
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 text-center border-r border-gray-200">
-                      <span className="inline-flex px-2 py-0.5 rounded-full text-xs bg-orange-100 text-orange-800 border border-orange-300">
-                        {cycle.pendingPenaltyPercent}%
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 text-center border-r border-gray-200">
-                      <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-semibold border ${cycle.status === "Active" ? "bg-green-100 text-green-800 border-green-300" : "bg-red-100 text-red-800 border-red-300"}`}>
-                        {cycle.status === "Active" ? "Active" : "Inactive"}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2">
-                      <div className="flex items-center justify-center gap-2">
-                        {/* <EditButton onClick={() => handleEdit(cycle)} title="Edit" /> */}
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => handleEdit(cycle)}
-                          className="h-7 px-2 text-blue-600 hover:bg-blue-50"
-                        >
-                          <Edit2 className="h-3.5 w-3.5" />
-                        </Button>
-                        {/* <DeleteButton onClick={() => handleDelete(cycle.id)} title="Delete" /> */}
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            confirmDeleteToast(() => handleDelete(cycle.id));
-                          }}
-                          className="h-7 px-2 text-red-600 hover:bg-red-50"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
+              {paginatedCycles.map((cycle, index) =>
+
+
+
+
+                <tr
+                  key={cycle.id}
+                  className={`hover:bg-blue-50 transition-colors ${index % 2 === 0 ? "bg-white" : "bg-gray-50"}`}
+                >
+                  <td className="px-3 py-2 text-gray-900 border-r border-gray-200 text-xs">{cycle.zoneDescription}</td>
+                  <td className="px-3 py-2 text-gray-700 border-r border-gray-200 text-xs">{cycle.cycleType}</td>
+                  <td className="px-3 py-2 text-gray-700 border-r border-gray-200 text-xs">{cycle.financialYear}</td>
+                  <td className="px-3 py-2 text-gray-700 border-r border-gray-200 text-xs">{formatDate(cycle.billGenerationDate)}</td>
+                  <td className="px-3 py-2 text-gray-700 border-r border-gray-200 text-xs">{formatDate(cycle.billPeriodStartDate)}</td>
+                  <td className="px-3 py-2 text-gray-700 border-r border-gray-200 text-xs">{formatDate(cycle.billPeriodEndDate)}</td>
+                  <td className="px-3 py-2 text-center border-r border-gray-200">
+                    <span className="inline-flex px-2 py-0.5 rounded-full text-xs bg-green-100 text-green-800 border border-green-300">
+                      {cycle.currentPenaltyPercent}%
+                    </span>
+                  </td>
+                  <td className="px-3 py-2 text-center border-r border-gray-200">
+                    <span className="inline-flex px-2 py-0.5 rounded-full text-xs bg-orange-100 text-orange-800 border border-orange-300">
+                      {cycle.pendingPenaltyPercent}%
+                    </span>
+                  </td>
+                  <td className="px-3 py-2 text-center border-r border-gray-200">
+                    <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-semibold border ${cycle.status === "Active" ? "bg-green-100 text-green-800 border-green-300" : "bg-red-100 text-red-800 border-red-300"}`}>
+                      {cycle.status === "Active" ? "Active" : "Inactive"}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2">
+                    <div className="flex items-center justify-center gap-2">
+                      {/* <EditButton onClick={() => handleEdit(cycle)} title="Edit" /> */}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleEdit(cycle)}
+                        className="h-7 px-2 text-blue-600 hover:bg-blue-50"
+                      >
+                        <Edit2 className="h-3.5 w-3.5" />
+                      </Button>
+                      {/* <DeleteButton onClick={() => handleDelete(cycle.id)} title="Delete" /> */}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          confirmDeleteToast(() => handleDelete(cycle.id));
+                        }}
+                        className="h-7 px-2 text-red-600 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+
+              )}
             </tbody>
           </table>
         </div>
