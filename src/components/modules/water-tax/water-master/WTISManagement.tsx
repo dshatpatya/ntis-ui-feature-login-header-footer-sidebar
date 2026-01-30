@@ -67,7 +67,7 @@ import { waterRateActions } from "@/app/water-master/waterRateActions";
 import type { Ward } from "@/hooks/water-master/useWards";
 import apiService from "@/lib/api/apiService";
 import BillingCycleMaster from "@/components/modules/water-tax/water-master/BillingCycleMaster";
-import NewConnectionBillingMaster from "@/components/modules/water-tax/water-master/NewConnectionBillingMaster";
+import NewConnectionBillingMaster from "@/components/modules/water-tax/water-master/FeeHeadRateMaster";
 import type { Language } from "@/app/water-master/page"; // Adjust the import path as needed
 
 
@@ -249,7 +249,7 @@ export default function WTISManagement({ language, waterRates }: WTISManagementP
 
   const [zonesReloadKey, setZonesReloadKey] = useState(0);
   const [typeReloadKey, setTypeReloadKey] = useState(0);
-  const { zones: fetchedZones, loading: zonesLoading } = useZones(zonesReloadKey);
+  const { zones: fetchedZones, loading: zonesLoading } = useZones();
   const [zones, setZones] = useState<Zone[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -268,7 +268,7 @@ export default function WTISManagement({ language, waterRates }: WTISManagementP
     }
   }, [fetchedZones]);
   const [wardsReloadKey, setWardsReloadKey] = useState(0);
-  const { wards, loading: wardsLoading } = useWards(wardsReloadKey);
+  const { wards, loading: wardsLoading } = useWards();
 
 
   const fetchRates = useCallback(() => {
@@ -938,7 +938,7 @@ export default function WTISManagement({ language, waterRates }: WTISManagementP
                 onClick={() => setActiveTab('newconnection')}
                 type="button"
               >
-                New Connection Billing Master
+                Fee Head Master
               </button>
             </div>
           </div>
@@ -975,12 +975,12 @@ export default function WTISManagement({ language, waterRates }: WTISManagementP
                 <div className="absolute top-0 right-0 opacity-10">
                   <BarChart3 className="h-12 w-12 text-[#005A9C]" />
                 </div>
-                <div className="relative z-10 text-left">
-                  <div className="flex items-center gap-1 mb-1">
+                <div className="relative z-10 text-center">
+                  <div className="flex items-center gap-1 mb-1 justify-center">
                     <div className="bg-gradient-to-br from-[#005A9C] to-[#0077CC] p-1 rounded shadow-sm">
                       <BarChart3 className="h-3 w-3 text-white" />
                     </div>
-                    <p className="text-[10px] text-gray-700 font-semibold leading-tight">
+                    <p className="text-[10px] text-gray-700 font-semibold leading-tight text-center">
                       {t.totalRates}
                     </p>
                   </div>
@@ -1001,8 +1001,8 @@ export default function WTISManagement({ language, waterRates }: WTISManagementP
                 <div className="absolute top-0 right-0 opacity-10">
                   <TrendingUp className="h-12 w-12 text-green-500" />
                 </div>
-                <div className="relative z-10 text-left">
-                  <div className="flex items-center gap-1 mb-1">
+                <div className="relative z-10 text-center">
+                  <div className="flex items-center gap-1 mb-1 justify-center">
                     <div className="bg-gradient-to-br from-green-500 to-green-600 p-1 rounded shadow-sm">
                       <TrendingUp className="h-3 w-3 text-white" />
                     </div>
@@ -1027,8 +1027,8 @@ export default function WTISManagement({ language, waterRates }: WTISManagementP
                 <div className="absolute top-0 right-0 opacity-10">
                   <Droplet className="h-12 w-12 text-orange-500" />
                 </div>
-                <div className="relative z-10 text-left">
-                  <div className="flex items-center gap-1 mb-1">
+                <div className="relative z-10 text-center">
+                  <div className="flex items-center gap-1 mb-1 justify-center">
                     <div className="bg-gradient-to-br from-orange-500 to-orange-600 p-1 rounded shadow-sm">
                       <Droplet className="h-3 w-3 text-white" />
                     </div>
@@ -1053,8 +1053,8 @@ export default function WTISManagement({ language, waterRates }: WTISManagementP
                 <div className="absolute top-0 right-0 opacity-10">
                   <CheckCircle2 className="h-12 w-12 text-purple-500" />
                 </div>
-                <div className="relative z-10 text-left">
-                  <div className="flex items-center gap-1 mb-1">
+                <div className="relative z-10 text-center">
+                  <div className="flex items-center gap-1 mb-1 justify-center">
                     <div className="bg-gradient-to-br from-purple-500 to-purple-600 p-1 rounded shadow-sm">
                       <CheckCircle2 className="h-3 w-3 text-white" />
                     </div>
@@ -1100,19 +1100,19 @@ export default function WTISManagement({ language, waterRates }: WTISManagementP
             {/* </div> */}
             {/* List Modal */}
             <Dialog open={showListModal} onOpenChange={setShowListModal}>
-              <DialogContent className="max-w-4xl bg-white">
+              <DialogContent className=" bg-white w-[100vw] sm:w-[100vw] md:max-w-6xl lg:max-w-7xl xl:max-w-8xl 2xl:max-w-9xl p-6 rounded-lg shadow-lg">
                 <DialogHeader>
                   <DialogTitle>{listTitle}</DialogTitle>
                 </DialogHeader>
                 <div className="py-4 overflow-y-auto max-h-[70vh]">
-                  <table className="w-full border-collapse border border-gray-200">
-                    <thead className="bg-gray-100">
+                  <table className="w-[auto] border-collapse border border-gray-200 ">
+                    <thead className="bg-[#005A9C] text-white sticky top-0">
                       <tr>
                         {listData.length > 0 &&
                           Object.keys(listData[0]).map((key) => (
                             <th
                               key={key}
-                              className="border border-gray-300 px-3 py-2 text-left text-xs font-semibold text-gray-700"
+                              className="border border-gray-300 px-3 py-2 text-left text-xs font-semibold text-white"
                             >
                               {key}
                             </th>
@@ -1211,9 +1211,9 @@ export default function WTISManagement({ language, waterRates }: WTISManagementP
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all-sizes">{t.allSizes}</SelectItem>
-                      {uniqueTapSizes.filter(size => (typeof size === 'object' && size.name) || (typeof size === 'string' && size)).map((size, idx) => (
-                        <SelectItem key={typeof size === 'object' ? size.id ?? `size-${size.name}` : size || idx} value={typeof size === 'object' ? size.name : size}>
-                          {typeof size === 'object' ? size.name : size}
+                      {tapSizes.filter(size => (typeof size === 'object' && size.Description) || (typeof size === 'string' && size)).map((size, idx) => (
+                        <SelectItem key={typeof size === 'object' ? size.PipeSizeID ?? `size-${size.Description}` : size || idx} value={typeof size === 'object' ? size.Description : size}>
+                          {typeof size === 'object' ? size.Description : size}
                         </SelectItem>
                       ))}
                     </SelectContent>

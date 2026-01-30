@@ -34,6 +34,10 @@
   "editRate": "Edit Rate",
   "cancel": "Cancel",
   "save": "Save",
+  "feeHeadCode": "Description",
+    "description": "Description",
+    
+    "label": "Status",
   "addNewCategory": "Add New Category",
   "addNewType": "Add New Type",
   "addNewSize": "Add New Size",

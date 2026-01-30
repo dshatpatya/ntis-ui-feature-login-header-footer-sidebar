@@ -4,7 +4,8 @@
  * Uses actions layer for all data operations
  */
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
+import useSWR from "swr";
 import { WaterRate } from "@/lib/constants/waterRates";
 import { waterRateActions } from "@/app/water-master/waterRateActions";
 import { toast } from "sonner";
@@ -48,7 +49,6 @@ interface UseRateManagementReturn {
 }
 
 export function useRateManagement(): UseRateManagementReturn {
-  const [rates, setRates] = useState<WaterRate[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [entriesPerPage, setEntriesPerPage] = useState(10);
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
@@ -56,7 +56,16 @@ export function useRateManagement(): UseRateManagementReturn {
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedConnectionType, setSelectedConnectionType] = useState("");
   const [selectedTapSize, setSelectedTapSize] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+
+  // SWR for fetching rates
+  const fetchRates = async () => {
+    const result = await waterRateActions.fetchRates();
+    if (result.success && result.data) {
+      return result.data;
+    }
+    return [];
+  };
+  const { data: rates = [], isLoading, mutate } = useSWR("water-rates", fetchRates, { revalidateOnFocus: false });
   
     // Use WaterRate from constants, which includes all required fields
 
@@ -83,7 +92,6 @@ export function useRateManagement(): UseRateManagementReturn {
       ? Math.round(rates.reduce((sum, r) => sum + r.ratePerKL, 0) / rates.length)
       : 0;
     const uniqueCategories = new Set(rates.map(r => r.category));
-    
     return {
       total: rates.length,
       meter: rates.filter((r) => r.connectionType === "Meter").length,
@@ -94,19 +102,9 @@ export function useRateManagement(): UseRateManagementReturn {
     };
   }, [rates]);
 
-  // Fetch rates on mount
-  useEffect(() => {
-    refreshRates();
-  }, []);
-
-  // Refresh rates from API
+  // Refresh rates using SWR mutate
   const refreshRates = async () => {
-    setIsLoading(true);
-    const result = await waterRateActions.fetchRates();
-    if (result.success && result.data) {
-      setRates(result.data);
-    }
-    setIsLoading(false);
+    await mutate();
   };
 
   // Pagination
@@ -114,36 +112,27 @@ export function useRateManagement(): UseRateManagementReturn {
   const startIndex = (currentPage - 1) * entriesPerPage;
   const paginatedRates = filteredRates.slice(startIndex, startIndex + entriesPerPage);
 
-  // Rate operations using actions
-  // CRUD for RateMaster
+  // Rate operations using actions, using SWR mutate for revalidation
   const addRate = async (rate: Omit<WaterRate, "id">) => {
-    setIsLoading(true);
     const result = await waterRateActions.createRate(rate);
     if (result.success && result.data) {
-      setRates((prev) => [...prev, result.data!]);
-      await refreshRates();
+      await mutate();
     }
-    setIsLoading(false);
   };
 
   const updateRate = async (id: number, updates: Partial<WaterRate>) => {
-    setIsLoading(true);
     const result = await waterRateActions.updateRate(id, updates);
     if (result.success && result.data) {
-      setRates((prev) => prev.map((rate) => (rate.id === id ? result.data! : rate)));
-      await refreshRates();
+      await mutate();
     }
-    setIsLoading(false);
   };
 
   const deleteRate = async (id: number) => {
-    setIsLoading(true);
     const result = await waterRateActions.deleteRate(id);
     if (result.success) {
-      setRates((prev) => prev.filter((rate) => rate.id !== id));
       setSelectedRows((prev) => prev.filter((rowId) => rowId !== id));
+      await mutate();
     }
-    setIsLoading(false);
   };
 
   const deleteSelectedRates = async () => {
@@ -151,30 +140,22 @@ export function useRateManagement(): UseRateManagementReturn {
       toast.error("Please select at least one record");
       return;
     }
-    setIsLoading(true);
     const result = await waterRateActions.deleteMultipleRates(selectedRows);
     if (result.success) {
-      setRates((prev) => prev.filter((rate) => !selectedRows.includes(rate.id)));
       setSelectedRows([]);
+      await mutate();
     }
-    setIsLoading(false);
   };
 
   const toggleStatus = async (id: number) => {
-    setIsLoading(true);
     const result = await waterRateActions.toggleRateStatus(id);
     if (result.success && result.data) {
-      setRates((prev) =>
-        prev.map((rate) => (rate.id === id ? result.data! : rate))
-      );
+      await mutate();
     }
-    setIsLoading(false);
   };
 
   const exportToCSV = async () => {
-    setIsLoading(true);
     await waterRateActions.exportToCSV(filteredRates);
-    setIsLoading(false);
   };
 
   const clearFilters = () => {

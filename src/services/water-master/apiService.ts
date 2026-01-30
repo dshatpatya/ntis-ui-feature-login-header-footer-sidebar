@@ -3,7 +3,7 @@
  * Handles all HTTP requests to the WTIS backend
  */
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5268/api/wtis';
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 //const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:44346/api/wtis';
 
 // const BASE_URL = '/api/proxy';

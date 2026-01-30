@@ -1,31 +1,35 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo, Suspense, lazy } from 'react';
+import useSWR from 'swr';
 import { feeHeadActions } from '@/app/water-master/feeHeadActions';
-import {
-    Search,
-    Plus,
-    Edit2,
-    Trash2,
-    CheckCircle2,
-    X,
-    List,
-    TrendingUp,
-    IndianRupee,
-    ChevronLeft,
-    ChevronRight,
-} from 'lucide-react';
+const Search = lazy(() => import('lucide-react').then(m => ({ default: m.Search })));
+const Plus = lazy(() => import('lucide-react').then(m => ({ default: m.Plus })));
+const Edit2 = lazy(() => import('lucide-react').then(m => ({ default: m.Edit2 })));
+const Trash2 = lazy(() => import('lucide-react').then(m => ({ default: m.Trash2 })));
+const CheckCircle2 = lazy(() => import('lucide-react').then(m => ({ default: m.CheckCircle2 })));
+const X = lazy(() => import('lucide-react').then(m => ({ default: m.X })));
+const List = lazy(() => import('lucide-react').then(m => ({ default: m.List })));
+const TrendingUp = lazy(() => import('lucide-react').then(m => ({ default: m.TrendingUp })));
+const IndianRupee = lazy(() => import('lucide-react').then(m => ({ default: m.IndianRupee })));
+const ChevronLeft = lazy(() => import('lucide-react').then(m => ({ default: m.ChevronLeft })));
+const ChevronRight = lazy(() => import('lucide-react').then(m => ({ default: m.ChevronRight })));
+
 import { useMasterData } from '@/hooks/water-master/useMasterData';
+import { useTranslations } from '@/hooks/water-master/useTranslations';
 
 
 
 
 const NewConnectionBillingMaster = () => {
+    // TODO: Replace 'en' with actual language selection from context or props
+    const t = useTranslations('en');
     // Add state for categories (moved inside component)
     //const [categories, setCategories] = useState<any[]>([]);
 
-    const [feeHeads, setFeeHeads] = useState<any[]>([]);
-    const [loading, setLoading] = useState(false);
+    // SWR for Fee Heads
+    const { data: feeHeadsData, error: feeHeadsError, isLoading: loading } = useSWR('feeHeads', () => feeHeadActions.fetchFeeHeads());
+    const feeHeads = feeHeadsData && typeof feeHeadsData === 'object' && 'items' in feeHeadsData ? (Array.isArray(feeHeadsData.items) ? feeHeadsData.items : []) : [];
     const [error, setError] = useState('');
     const [searchQuery, setSearchQuery] = useState('');
 
@@ -33,8 +37,9 @@ const NewConnectionBillingMaster = () => {
     const entriesPerPage = 10;
 
 
-    const [feeHeadRates, setFeeHeadRates] = useState<any[]>([]);
-    const [loadingRates, setLoadingRates] = useState(false);
+    // SWR for Fee Head Rates
+    const { data: feeHeadRatesData, error: feeHeadRatesError, isLoading: loadingRates } = useSWR('feeHeadRates', () => feeHeadActions.fetchFeeHeadRates());
+    const feeHeadRates = feeHeadRatesData && typeof feeHeadRatesData === 'object' && 'items' in feeHeadRatesData ? (Array.isArray(feeHeadRatesData.items) ? feeHeadRatesData.items : []) : [];
     const [errorRates, setErrorRates] = useState('');
     const [searchRate, setSearchRate] = useState('');
     const [currentRatePage, setCurrentRatePage] = useState(1);
@@ -45,52 +50,16 @@ const NewConnectionBillingMaster = () => {
          tapSizes,
     } = useMasterData();
 
-    useEffect(() => {
-        let isMounted = true;
-        setLoading(true);
-        setLoadingRates(true);
-        setError('');
-        setErrorRates('');
-
-        Promise.all([
-            feeHeadActions.fetchFeeHeads(),
-            feeHeadActions.fetchFeeHeadRates()
-        ])
-            .then(([feeHeadsData, feeHeadRatesData]) => {
-                if (!isMounted) return;
-                if (feeHeadsData && typeof feeHeadsData === 'object' && 'items' in feeHeadsData) {
-                    setFeeHeads(Array.isArray(feeHeadsData.items) ? feeHeadsData.items : []);
-                } else {
-                    setFeeHeads([]);
-                }
-                if (feeHeadRatesData && typeof feeHeadRatesData === 'object' && 'items' in feeHeadRatesData) {
-                    setFeeHeadRates(Array.isArray(feeHeadRatesData.items) ? feeHeadRatesData.items : []);
-                } else {
-                    setFeeHeadRates([]);
-                }
-            })
-            .catch(() => {
-                if (!isMounted) return;
-                setError('Error fetching data');
-                setErrorRates('Error fetching data');
-            })
-            .finally(() => {
-                if (!isMounted) return;
-                setLoading(false);
-                setLoadingRates(false);
-            });
-
-        return () => { isMounted = false; };
-    }, []);
+    // Remove useEffect for fetching feeHeads and feeHeadRates (now handled by SWR)
 
     // Filtered and paginated data
-    const filteredFeeHeads = feeHeads.filter(fh =>
+    const filteredFeeHeads = useMemo(() => feeHeads.filter(fh =>
         (fh.descriptionEnglish || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
         (fh.description || '').toLowerCase().includes(searchQuery.toLowerCase())
-    );
-    const totalPages = Math.ceil(filteredFeeHeads.length / entriesPerPage);
-    const startIndex = (currentPage - 1) * entriesPerPage;
-    const paginatedFeeHeads = filteredFeeHeads.slice(startIndex, startIndex + entriesPerPage);
+    ), [feeHeads, searchQuery]);
+    const totalPages = useMemo(() => Math.ceil(filteredFeeHeads.length / entriesPerPage), [filteredFeeHeads.length, entriesPerPage]);
+    const startIndex = useMemo(() => (currentPage - 1) * entriesPerPage, [currentPage, entriesPerPage]);
+    const paginatedFeeHeads = useMemo(() => filteredFeeHeads.slice(startIndex, startIndex + entriesPerPage), [filteredFeeHeads, startIndex, entriesPerPage]);
 
     // Statistics
     const stats = {
@@ -121,9 +90,11 @@ const NewConnectionBillingMaster = () => {
     const [modalFeeHeads, setModalFeeHeads] = useState<any[]>([]);
 
     // Sync modalFeeHeads with feeHeads when modal opens
-    useEffect(() => {
+    React.useEffect(() => {
         if (showFeeHeadModal) setModalFeeHeads(feeHeads);
-    }, [showFeeHeadModal, feeHeads]);
+        // Only run when modal is opened
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [showFeeHeadModal]);
 
     // Reset form when opening modal in add mode
     const openAddFeeHeadModal = () => {
@@ -157,8 +128,9 @@ const NewConnectionBillingMaster = () => {
             }
             // Refresh list
             const data = await feeHeadActions.fetchFeeHeads();
-            setFeeHeads((data as { items?: any[] }).items || []);
+            // SWR: mutate feeHeads
             setModalFeeHeads((data as { items?: any[] }).items || []);
+            // Optionally, useSWR's mutate to revalidate
             setFeeHeadForm({ feeHeadID: null, descriptionEnglish: '', feeHeadCode: '', isActive: true, description: '' });
             setFeeHeadModalMode('add');
         } catch (err: any) {
@@ -187,18 +159,7 @@ const NewConnectionBillingMaster = () => {
         try {
             await feeHeadActions.deleteFeeHead(id);
             const data = await feeHeadActions.fetchFeeHeads();
-            if (
-                typeof data === 'object' &&
-                data !== null &&
-                'items' in data &&
-                Array.isArray((data as { items?: unknown }).items)
-            ) {
-                setFeeHeads((data as { items: any[] }).items);
-                setModalFeeHeads((data as { items: any[] }).items);
-            } else {
-                setFeeHeads([]);
-                setModalFeeHeads([]);
-            }
+            setModalFeeHeads((data as { items?: any[] }).items || []);
         } catch (err: any) {
             setFeeHeadModalError(err.message || 'Error deleting Fee Head');
         }
@@ -225,9 +186,11 @@ const NewConnectionBillingMaster = () => {
     const [modalFeeHeadRates, setModalFeeHeadRates] = useState<any[]>([]);
 
     // Sync modalFeeHeadRates with feeHeadRates when modal opens
-    useEffect(() => {
+    React.useEffect(() => {
         if (showRateModal) setModalFeeHeadRates(feeHeadRates);
-    }, [showRateModal, feeHeadRates]);
+        // Only run when modal is opened
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [showRateModal]);
 
     // Reset form when opening modal in add mode
     const openAddRateModal = () => {
@@ -282,18 +245,9 @@ const NewConnectionBillingMaster = () => {
             }
             // Refresh list
             const data = await feeHeadActions.fetchFeeHeadRates();
-            if (
-                typeof data === 'object' &&
-                data !== null &&
-                'items' in data &&
-                Array.isArray((data as { items?: unknown }).items)
-            ) {
-                setFeeHeadRates((data as { items: any[] }).items);
-                setModalFeeHeadRates((data as { items: any[] }).items);
-            } else {
-                setFeeHeadRates([]);
-                setModalFeeHeadRates([]);
-            }
+            // SWR: mutate feeHeadRates
+            setModalFeeHeadRates((data as { items?: any[] }).items || []);
+            // Optionally, useSWR's mutate to revalidate
             setRateForm({
                 feeHead: '',
                 category: '',
@@ -338,18 +292,7 @@ const NewConnectionBillingMaster = () => {
         try {
             await feeHeadActions.deleteFeeHeadRate(id);
             const data = await feeHeadActions.fetchFeeHeadRates();
-            if (
-                typeof data === 'object' &&
-                data !== null &&
-                'items' in data &&
-                Array.isArray((data as { items?: unknown }).items)
-            ) {
-                setFeeHeadRates((data as { items: any[] }).items);
-                setModalFeeHeadRates((data as { items: any[] }).items);
-            } else {
-                setFeeHeadRates([]);
-                setModalFeeHeadRates([]);
-            }
+            setModalFeeHeadRates((data as { items?: any[] }).items || []);
         } catch (err: any) {
             setRateModalError(err.message || 'Error deleting Fee Rate');
         }
@@ -357,8 +300,9 @@ const NewConnectionBillingMaster = () => {
     };
 
     return (
-        <div className="space-y-2">
-            {/* Statistics Cards */}
+        <Suspense fallback={<div>Loading...</div>}>
+            <div className="space-y-2">
+                {/* Statistics Cards */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-1.5">
                 {/* Total Fee Heads Card */}
                 <div className="bg-white rounded-lg shadow-lg p-2 border-l-4 border-[#005A9C] relative overflow-hidden">
@@ -467,8 +411,10 @@ const NewConnectionBillingMaster = () => {
                                     </button>
                                 </div>
                                 <div className="p-6 space-y-4">
-                                    <div className="grid grid-cols-12 gap-3">
-                                        <div className="col-span-7">
+                                    {/* All fields in a single row */}
+                                    <div className="grid grid-cols-12 gap-3 items-end">
+                                        {/* Fee Head Name */}
+                                        <div className="col-span-3">
                                             <label className="block text-xs text-gray-700 mb-1.5 font-medium">Fee Head Name</label>
                                             <input
                                                 type="text"
@@ -478,6 +424,7 @@ const NewConnectionBillingMaster = () => {
                                                 placeholder="Security Deposit"
                                             />
                                         </div>
+                                        {/* Fee Head Code */}
                                         <div className="col-span-2">
                                             <label className="block text-xs text-gray-700 mb-1.5 font-medium">Fee Head Code</label>
                                             <input
@@ -489,7 +436,8 @@ const NewConnectionBillingMaster = () => {
                                                 maxLength={10}
                                             />
                                         </div>
-                                        <div className="col-span-3">
+                                        {/* Status */}
+                                        <div className="col-span-2">
                                             <label className="block text-xs text-gray-700 mb-1.5 font-medium">Status</label>
                                             <div className="flex items-center h-10">
                                                 <button
@@ -504,37 +452,41 @@ const NewConnectionBillingMaster = () => {
                                                 <span className={`ml-2 text-xs font-medium ${feeHeadForm.isActive ? "text-green-700" : "text-gray-600"}`}>{feeHeadForm.isActive ? "Active" : "Inactive"}</span>
                                             </div>
                                         </div>
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs text-gray-700 mb-1.5 font-medium">Description</label>
-                                        <input
-                                            type="text"
-                                            value={feeHeadForm.description}
-                                            onChange={e => setFeeHeadForm(f => ({ ...f, description: e.target.value }))}
-                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm"
-                                            placeholder="Refundable security deposit for new water connection"
-                                        />
+                                        {/* Description */}
+                                        <div className="col-span-3">
+                                            <label className="block text-xs text-gray-700 mb-1.5 font-medium">Description</label>
+                                            <input
+                                                type="text"
+                                                value={feeHeadForm.description}
+                                                onChange={e => setFeeHeadForm(f => ({ ...f, description: e.target.value }))}
+                                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm"
+                                                placeholder="Refundable security deposit for new water connection"
+                                            />
+                                        </div>
+                                        {/* Add Fee Head Button */}
+                                        <div className="col-span-2 flex items-end">
+                                            <button
+                                                className="w-full bg-[#005A9C] text-white py-2 rounded-lg hover:bg-[#004578] transition-colors flex items-center justify-center gap-2 font-medium"
+                                                onClick={handleAddOrUpdateFeeHead}
+                                                disabled={feeHeadModalLoading}
+                                            >   
+                                                <Plus className="h-4 w-4" />
+                                                {feeHeadModalMode === 'add' ? 'Add' : 'Update Fee Head'}
+                                            </button>
+                                        </div>
                                     </div>
                                     {feeHeadModalError && <div className="text-red-500 text-xs mb-2">{feeHeadModalError}</div>}
-                                    <button
-                                        className="w-full bg-[#005A9C] text-white py-3 rounded-lg hover:bg-[#004578] transition-colors flex items-center justify-center gap-2 font-medium"
-                                        onClick={handleAddOrUpdateFeeHead}
-                                        disabled={feeHeadModalLoading}
-                                    >
-                                        <Plus className="h-4 w-4" />
-                                        {feeHeadModalMode === 'add' ? 'Add Fee Head' : 'Update Fee Head'}
-                                    </button>
                                     {/* Existing Fee Heads Table */}
                                     <div className="mt-6">
                                         <h3 className="text-sm font-semibold mb-2">Existing Fee Heads ({modalFeeHeads.length})</h3>
                                         <table className="w-full text-xs border">
                                             <thead className="bg-[#005A9C] text-white">
                                                 <tr>
-                                                    <th className="px-2 py-2 border border-gray-200">Sr. No.</th>
-                                                    <th className="px-2 py-2 border border-gray-200">Fee Head Code</th>
-                                                    <th className="px-2 py-2 border border-gray-200">Description</th>
-                                                    <th className="px-2 py-2 border border-gray-200">Status</th>
-                                                    <th className="px-2 py-2 border border-gray-200">Actions</th>
+                                                    <th className="px-2 py-2 border border-gray-200">{t.srNo || 'Sr. No.'}</th>
+                                                    <th className="px-2 py-2 border border-gray-200">{t.feeHeadCode || 'Fee Head Code'}</th>
+                                                    <th className="px-2 py-2 border border-gray-200">{ t.description || 'Description'}</th>
+                                                    <th className="px-2 py-2 border border-gray-200">{ t.status || 'Status'}</th>
+                                                    <th className="px-2 py-2 border border-gray-200">{ t.actions || 'Actions'}</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -548,7 +500,7 @@ const NewConnectionBillingMaster = () => {
                                                         <td className="px-2 py-2 border border-gray-200">
                                                             {rate.isActive ? <span className="bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-semibold border border-gray-200">Active</span> : <span className="bg-red-100 text-red-700 px-2 py-0.5 rounded-full font-semibold">Inactive</span>}
                                                         </td>
-                                                        <td className="px-2 py-2 flex gap-2 justify-center border border-gray-200">
+                                                        <td className="px-2 py-2 flex gap-2 justify-center ">
                                                             <button title="Edit" onClick={() => handleEditFeeHead(rate)} className="text-blue-600 hover:text-blue-900"><Edit2 className="w-4 h-4" /></button>
                                                             <button title="Delete" onClick={() => handleDeleteFeeHead(rate.feeHeadID)} className="text-red-600 hover:text-red-900"><Trash2 className="w-4 h-4" /></button>
                                                         </td>
@@ -733,10 +685,10 @@ const NewConnectionBillingMaster = () => {
                                                             <td className="px-2 py-2 text-center border border-gray-200">{rate.effectiveFromDate ? new Date(rate.effectiveFromDate).toLocaleDateString() : '-'}</td>
                                                             <td className="px-2 py-2 text-center border border-gray-200">{rate.effectiveToDate ? new Date(rate.effectiveToDate).toLocaleDateString() : '-'}</td>
                                                             <td className="px-2 py-2 text-center border border-gray-200">{rate.remark || '-'}</td>
-                                                            <td className="px-2 py-2 border border-gray-200">
+                                                            <td className="px-2 py-2 border border-gray-200 ">
                                                                 {rate.isActive ? <span className="bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-semibold border border-gray-200">Active</span> : <span className="bg-red-100 text-red-700 px-2 py-0.5 rounded-full font-semibold">Inactive</span>}
                                                             </td>
-                                                            <td className="px-2 py-2 flex gap-2 justify-center border border-gray-200">
+                                                            <td className="px-2 py-2 flex gap-2 justify-center ">
                                                                 <button title="Edit" onClick={() => handleEditRate(rate)} className="text-blue-600 hover:text-blue-900"><Edit2 className="w-4 h-4" /></button>
                                                                 <button title="Delete" onClick={() => handleDeleteRate(rate.feeHeadRateID)} className="text-red-600 hover:text-red-900"><Trash2 className="w-4 h-4" /></button>
                                                             </td>
@@ -806,7 +758,7 @@ const NewConnectionBillingMaster = () => {
                                                 <td className="px-2 py-3 text-center text-xs border border-gray-200">{rate.effectiveFromDate ? new Date(rate.effectiveFromDate).toLocaleDateString() : '-'}</td>
                                                 <td className="px-2 py-3 text-center text-xs border border-gray-200">{rate.effectiveToDate ? new Date(rate.effectiveToDate).toLocaleDateString() : '-'}</td>
                                                 <td className="px-2 py-3 text-center text-xs border border-gray-200">{rate.remark || '-'}</td>
-                                                <td className="px-2 py-3 text-center text-xs border border-gray-200">{rate.isActive ? (
+                                                <td className="px-2 py-3 text-center text-xs border border-gray-200 ">{rate.isActive ? (
                                                     <span className="inline-flex px-2 py-0.5 rounded-full text-xs bg-green-100 text-green-800 border border-green-300 font-semibold">Active</span>
                                                 ) : (
                                                     <span className="inline-flex px-2 py-0.5 rounded-full text-xs bg-red-100 text-red-800 border border-red-300 font-semibold">Inactive</span>
@@ -841,7 +793,8 @@ const NewConnectionBillingMaster = () => {
 
 
 
-        </div>
+            </div>
+        </Suspense>
     );
 };
 

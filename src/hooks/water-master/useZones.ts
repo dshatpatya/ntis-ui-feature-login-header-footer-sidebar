@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import useSWR from 'swr';
 
 export interface Zone {
   ZoneID: number;
@@ -7,26 +7,13 @@ export interface Zone {
   SequenceNo: number;
   IsActive: boolean;
 }
-
-export function useZones(reload?: any) {
-  const [zones, setZones] = useState<Zone[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setLoading(true);
-    fetch("http://localhost:5268/api/wtis/zone-master")
-      .then((res) => {
-        if (!res.ok) throw new Error("Failed to fetch zones");
-        return res.json();
-      })
-      .then((data) => {
-        if (Array.isArray(data.items)) setZones(data.items);
-        else setZones([]);
-      })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, [reload]);
-
-  return { zones, loading, error };
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ;
+export function useZones() {
+  const { data, error, isLoading } = useSWR('zones', async () => {
+    const res = await fetch(`${BASE_URL}/zone-master`);
+    if (!res.ok) throw new Error("Failed to fetch zones");
+    const data = await res.json();
+    return Array.isArray(data.items) ? data.items : [];
+  });
+  return { zones: data || [], loading: isLoading, error };
 }

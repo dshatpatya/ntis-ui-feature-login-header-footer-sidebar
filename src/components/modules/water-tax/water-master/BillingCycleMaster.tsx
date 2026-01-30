@@ -12,6 +12,7 @@ import {
   Activity,
   X,
 } from "lucide-react";
+import { motion } from "framer-motion";
 import { Edit2 } from "lucide-react";
 import { Trash2 } from "lucide-react";
 import { confirmDeleteToast } from "@/components/common/confirmDeleteToast";
@@ -22,7 +23,9 @@ import { Language } from "@/app/water-master/page";
 import { toast } from "sonner";
 // Use direct service call for billing cycles fetch for reliability
 import apiService from "@/services/water-master/apiService";
+import { useZones, Zone } from "@/hooks/water-master/useZones";
 import { billingCycleActions, categoryActions } from "@/app/water-master/waterRateActions";
+import { useMasterData } from "@/hooks/water-master/useMasterData";
 // Types for master data
 interface ZoneMaster {
   ZoneID: number;
@@ -61,21 +64,30 @@ interface BillingCycleMasterProps {
 
 export default function BillingCycleMaster({ language }: BillingCycleMasterProps) {
   // Master data state (must be inside component)
-  const [zones, setZones] = useState<ZoneMaster[]>([]);
+  const [zones, setZones] = useState<Zone[]>([]);
+  const { zones: fetchedZones, loading: zonesLoading } = useZones();
   const [categories, setCategories] = useState<CategoryMaster[]>([]);
   useEffect(() => {
-    apiService.getZones?.({ pageNumber: 1, pageSize: 100 })
-      .then((res: any) => setZones(res.items || []))
-      .catch(() => setZones([]));
+     if (Array.isArray(fetchedZones)) {
+      setZones(
+        fetchedZones.map((zone: any) => ({
+          ZoneID: zone.ZoneID ?? zone.zoneID ?? zone.id ?? "",
+          Description: zone.Description ?? zone.description ?? zone.zoneName ?? zone.name ?? "",
+          DescriptionEnglish: zone.DescriptionEnglish ?? zone.descriptionEnglish ?? "",
+          SequenceNo: zone.SequenceNo ?? zone.sequenceNo ?? 0,
+          IsActive: typeof zone.IsActive === 'boolean' ? zone.IsActive : !!zone.isActive,
+        }))
+      );
+    }
 
     // Fetch categories using categoryActions to match RateMaster logic
     categoryActions.fetchCategories()
       .then((result: any) => {
         if (result.success && Array.isArray(result.data)) {
-          // Map to expected format for dropdown
+          // Map to expected format for dropdown (use correct keys)
           const mapped = result.data.map((cat: any) => ({
-            connectionCategoryID: cat.id,
-            categoryName: cat.name
+            connectionCategoryID: cat.ConnectionCategoryID,
+            categoryName: cat.Description
           }));
           setCategories(mapped);
         } else {
@@ -106,6 +118,12 @@ export default function BillingCycleMaster({ language }: BillingCycleMasterProps
   useEffect(() => {
     fetchBillingCycles();
   }, [fetchBillingCycles]);
+
+
+  const {
+
+    connectionTypes,
+  } = useMasterData();
 
   // Filter logic (map IDs to names for search)
   const filteredCycles = useMemo(() => cycles.filter((cycle) => {
@@ -298,63 +316,65 @@ export default function BillingCycleMaster({ language }: BillingCycleMasterProps
   }
 
   return (
-    <div className="flex-1 bg-[#F5F9FC] p-2 sm:p-2 lg:p-2">
+    <div className="flex-1 h-screen overflow-auto p-2 md:p-3 bg-gradient-to-br from-[#F8FBFF] via-[#EEF5FC] to-[#E9F1FA]">
       {/* Summary Cards (modern flat style) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-        {/* Total Cycles Card */}
-        <div className="bg-white rounded-xl shadow-md flex items-center px-4 py-2 min-h-[60px]">
-          <div className="flex flex-col flex-1">
-            <span className="text-blue-800 font-semibold text-sm">Total Cycles</span>
-            <span className="text-3xl font-bold text-blue-900 mt-1">{cycles.length}</span>
-            <span className="text-xs text-gray-400 mt-1">&nbsp;</span>
-          </div>
-          <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-blue-100">
-            <Calendar className="h-5 w-5 text-blue-500 opacity-80" />
-          </div>
+   <div className="grid grid-cols-2 md:grid-cols-4 gap-1.5 mb-2">
+          {[
+            {
+              label: "Total Cycles",
+              value: cycles.length,
+              color: "#005A9C",
+              icon: Calendar,
+            },
+            {
+              label: "Active Cycles",
+              value: cycles.filter((c) => c.status === "Active").length,
+              color: "green",
+              icon: CheckCircle2,
+            },
+            {
+              label: "Pending Cycles",
+              value: 0,
+              color: "orange",
+              icon: TrendingUp,
+            },
+            {
+              label: "Completed Cycles",
+              value: 2,
+              color: "purple",
+              icon: Activity,
+            },
+          ].map((card, idx) => (
+            <motion.div
+              key={idx}
+              whileHover={{ y: -2, scale: 1.01 }}
+              className="bg-white rounded-lg shadow-lg p-2 border-l-4 relative overflow-hidden"
+              style={{ borderColor: card.color }}
+            >
+              <div className="relative z-10 text-center">
+                <p className="text-[10px] font-semibold text-gray-700">
+                  {card.label}
+                </p>
+                <p
+                  className="text-2xl font-bold"
+                  style={{ color: card.color }}
+                >
+                  {card.value}
+                </p>
+                <p className="text-[9px] text-gray-500">View Details</p>
+              </div>
+            </motion.div>
+          ))}
         </div>
-        {/* Active Cycles Card */}
-        <div className="bg-white rounded-xl shadow-md flex items-center px-4 py-2 min-h-[60px]">
-          <div className="flex flex-col flex-1">
-            <span className="text-green-800 font-semibold text-sm">Active Cycles</span>
-            <span className="text-3xl font-bold text-green-900 mt-1">{cycles.filter((c) => c.status === 'Active').length}</span>
-            <span className="text-xs text-gray-400 mt-1">&nbsp;</span>
-          </div>
-          <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-green-100">
-            <CheckCircle2 className="h-5 w-5 text-green-500 opacity-80" />
-          </div>
-        </div>
-        {/* Pending Cycles Card */}
-        <div className="bg-white rounded-xl shadow-md flex items-center px-4 py-2 min-h-[60px]">
-          <div className="flex flex-col flex-1">
-            <span className="text-orange-700 font-semibold text-sm">Pending Cycles</span>
-            <span className="text-3xl font-bold text-orange-900 mt-1">0</span>
-            <span className="text-xs text-gray-400 mt-1">&nbsp;</span>
-          </div>
-          <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-orange-100">
-            <TrendingUp className="h-5 w-5 text-orange-400 opacity-80" />
-          </div>
-        </div>
-        {/* Completed Cycles Card */}
-        <div className="bg-white rounded-xl shadow-md flex items-center px-4 py-2 min-h-[60px]">
-          <div className="flex flex-col flex-1">
-            <span className="text-purple-700 font-semibold text-sm">Completed Cycles</span>
-            <span className="text-3xl font-bold text-purple-900 mt-1">2</span>
-            <span className="text-xs text-gray-400 mt-1">&nbsp;</span>
-          </div>
-          <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-purple-100">
-            <Activity className="h-5 w-5 text-purple-400 opacity-80" />
-          </div>
-        </div>
-      </div>
       {/* Table rendering: map IDs to names */}
 
       {/* Action Bar */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-6">
-        <div className="flex flex-col lg:flex-row gap-4">
+       <div className="bg-white rounded-lg shadow-md p-2 mb-2 border border-gray-200 flex items-center justify-between">
+        {/* <div className="flex flex-col lg:flex-row gap-4"> */}
           {/* Search */}
           <div className="flex-1">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+            <div className="relative w-auto mr-2" >
+               <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
               <input
                 type="text"
                 placeholder="Search by zone / class / financial year"
@@ -365,16 +385,18 @@ export default function BillingCycleMaster({ language }: BillingCycleMasterProps
             </div>
           </div>
           {/* Filters */}
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex flex-col sm:flex-row gap-3 mr-2">
             <select
               value={formData.zoneID}
               onChange={(e) => setFormData({ ...formData, zoneID: Number(e.target.value) })}
               className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
             >
 
-              <option value={0}>Select Zone</option>
-              {zones.map((zone) => (
-                <option key={zone.ZoneID} value={zone.ZoneID}>{zone.DescriptionEnglish}</option>
+              <option value="">Select Zone</option>
+              {zones.map((zone: Zone) => (
+                <option key={zone.ZoneID} value={zone.ZoneID?.toString() || ""} className="text-xs">
+                  {zone.Description}
+                </option>
               ))}
             </select>
             <select
@@ -397,83 +419,87 @@ export default function BillingCycleMaster({ language }: BillingCycleMasterProps
             <Plus className="h-5 w-5" />
             Add New Cycle
           </button>
-        </div>
+        {/* </div> */}
       </div>
       {/* Table */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto">
+       <div className="bg-white rounded-lg shadow-lg overflow-hidden border border-gray-200">
+        <div >
           <table className="w-full">
-            <thead className="bg-gradient-to-r from-[#005A9C] to-[#0077CC] text-white">
+            <thead className="bg-[#005A9C]  text-white">
               <tr>
-                <th className="px-4 py-4 text-left text-sm border-r border-gray-200">Zone</th>
-                <th className="px-4 py-4 text-left text-sm border-r border-gray-200">Cycle Type</th>
-                <th className="px-4 py-4 text-left text-sm border-r border-gray-200">Financial Year</th>
-                <th className="px-4 py-4 text-left text-sm border-r border-gray-200">Bill Generation Date</th>
-                <th className="px-4 py-4 text-left text-sm border-r border-gray-200">Bill Period Start</th>
-                <th className="px-4 py-4 text-left text-sm border-r border-gray-200">Bill Period End</th>
-                <th className="px-4 py-4 text-center text-sm border-r border-gray-200">Current Penalty %</th>
-                <th className="px-4 py-4 text-center text-sm border-r border-gray-200">Pending Penalty %</th>
-                <th className="px-4 py-4 text-center text-sm border-r border-gray-200">Status</th>
-                <th className="px-4 py-4 text-center text-sm">Actions</th>
+                <th className="px-4 py-4 text-left text-xs border-r border-gray-200">Zone</th>
+                <th className="px-4 py-4 text-left text-xs border-r border-gray-200">Cycle Type</th>
+                <th className="px-4 py-4 text-left text-xs border-r border-gray-200">Financial Year</th>
+                <th className="px-4 py-4 text-left text-xs border-r border-gray-200">Bill Generation Date</th>
+                <th className="px-4 py-4 text-left text-xs border-r border-gray-200">Bill Period Start</th>
+                <th className="px-4 py-4 text-left text-xs border-r border-gray-200">Bill Period End</th>
+                <th className="px-4 py-4 text-center text-xs border-r border-gray-200">Current Penalty %</th>
+                <th className="px-4 py-4 text-center text-xs border-r border-gray-200">Pending Penalty %</th>
+                <th className="px-4 py-4 text-center text-xs border-r border-gray-200">Status</th>
+                <th className="px-4 py-4 text-center text-xs">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
-              {paginatedCycles.map((cycle, index) => (
-                <tr
-                  key={cycle.id}
-                  className={`hover:bg-blue-50 transition-colors ${index % 2 === 0 ? "bg-white" : "bg-gray-50"}`}
-                >
-                  <td className="px-3 py-2 text-gray-900 border-r border-gray-200">{cycle.Description}</td>
-                  <td className="px-3 py-2 text-gray-700 border-r border-gray-200">{cycle.cycleType}</td>
-                  <td className="px-3 py-2 text-gray-700 border-r border-gray-200">{cycle.financialYear}</td>
-                  <td className="px-3 py-2 text-gray-700 border-r border-gray-200">{formatDate(cycle.billGenerationDate)}</td>
-                  <td className="px-3 py-2 text-gray-700 border-r border-gray-200">{formatDate(cycle.billPeriodStartDate)}</td>
-                  <td className="px-3 py-2 text-gray-700 border-r border-gray-200">{formatDate(cycle.billPeriodEndDate)}</td>
-                  <td className="px-3 py-2 text-center border-r border-gray-200">
-                    <span className="inline-flex px-2 py-0.5 rounded-full text-xs bg-green-100 text-green-800 border border-green-300">
-                      {cycle.currentPenaltyPercent}%
-                    </span>
-                  </td>
-                  <td className="px-3 py-2 text-center border-r border-gray-200">
-                    <span className="inline-flex px-2 py-0.5 rounded-full text-xs bg-orange-100 text-orange-800 border border-orange-300">
-                      {cycle.pendingPenaltyPercent}%
-                    </span>
-                  </td>
-                  <td className="px-3 py-2 text-center border-r border-gray-200">
-                    <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-semibold border ${cycle.status === "Active" ? "bg-green-100 text-green-800 border-green-300" : "bg-red-100 text-red-800 border-red-300"}`}>
-                      {cycle.status === "Active" ? "Active" : "Inactive"}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2">
-                    <div className="flex items-center justify-center gap-2">
-                      {/* <EditButton onClick={() => handleEdit(cycle)} title="Edit" /> */}
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => handleEdit(cycle)}
-                        className="h-7 px-2 text-blue-600 hover:bg-blue-50"
-                      >
-                        <Edit2 className="h-3.5 w-3.5" />
-                      </Button>
-                      {/* <DeleteButton onClick={() => handleDelete(cycle.id)} title="Delete" /> */}
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => {
-
-                          confirmDeleteToast(() => handleDelete(cycle.id));
-
-
-                        }
-                        }
-                        className="h-7 px-2 text-red-600 hover:bg-red-50"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+              {paginatedCycles.map((cycle, index) => {
+                const zone = zones.find(z => Number(z.ZoneID) === Number(cycle.ZoneID));
+                // Debug: log if zone not found
+                if (!zone) {
+                  // eslint-disable-next-line no-console
+                  console.warn('Zone not found for cycle', { cycleZoneID: cycle.ZoneID, zones });
+                }
+                return (
+                  <tr
+                    key={cycle.id}
+                    className={`hover:bg-blue-50 transition-colors ${index % 2 === 0 ? "bg-white" : "bg-gray-50"}`}
+                  >
+                    <td className="px-3 py-2 text-gray-900 border-r border-gray-200 text-xs">{zone ? zone.Description : <span style={{color:'red'}}>Zone not found</span>}</td>
+                    <td className="px-3 py-2 text-gray-700 border-r border-gray-200 text-xs">{cycle.cycleType}</td>
+                    <td className="px-3 py-2 text-gray-700 border-r border-gray-200 text-xs">{cycle.financialYear}</td>
+                    <td className="px-3 py-2 text-gray-700 border-r border-gray-200 text-xs">{formatDate(cycle.billGenerationDate)}</td>
+                    <td className="px-3 py-2 text-gray-700 border-r border-gray-200 text-xs">{formatDate(cycle.billPeriodStartDate)}</td>
+                    <td className="px-3 py-2 text-gray-700 border-r border-gray-200 text-xs">{formatDate(cycle.billPeriodEndDate)}</td>
+                    <td className="px-3 py-2 text-center border-r border-gray-200">
+                      <span className="inline-flex px-2 py-0.5 rounded-full text-xs bg-green-100 text-green-800 border border-green-300">
+                        {cycle.currentPenaltyPercent}%
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 text-center border-r border-gray-200">
+                      <span className="inline-flex px-2 py-0.5 rounded-full text-xs bg-orange-100 text-orange-800 border border-orange-300">
+                        {cycle.pendingPenaltyPercent}%
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 text-center border-r border-gray-200">
+                      <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-semibold border ${cycle.status === "Active" ? "bg-green-100 text-green-800 border-green-300" : "bg-red-100 text-red-800 border-red-300"}`}>
+                        {cycle.status === "Active" ? "Active" : "Inactive"}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2">
+                      <div className="flex items-center justify-center gap-2">
+                        {/* <EditButton onClick={() => handleEdit(cycle)} title="Edit" /> */}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleEdit(cycle)}
+                          className="h-7 px-2 text-blue-600 hover:bg-blue-50"
+                        >
+                          <Edit2 className="h-3.5 w-3.5" />
+                        </Button>
+                        {/* <DeleteButton onClick={() => handleDelete(cycle.id)} title="Delete" /> */}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            confirmDeleteToast(() => handleDelete(cycle.id));
+                          }}
+                          className="h-7 px-2 text-red-600 hover:bg-red-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -548,9 +574,11 @@ export default function BillingCycleMaster({ language }: BillingCycleMasterProps
                     onChange={(e) => setFormData({ ...formData, zoneID: Number(e.target.value) })}
                     className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
                   >
-                    <option value={0}>Select Zone</option>
-                    {zones.map((zone) => (
-                      <option key={zone.ZoneID} value={zone.ZoneID}>{zone.DescriptionEnglish}</option>
+                    <option value="">Select Zone</option>
+                    {zones.map((zone: ZoneMaster) => (
+                      <option key={zone.ZoneID} value={zone.ZoneID?.toString() || ""} className="text-xs">
+                        {zone.Description}
+                      </option>
                     ))}
                   </select>
                 </div>

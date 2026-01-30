@@ -11,6 +11,10 @@ interface Translations {
   totalRates: string;
   meterRates: string;
   nonMeterRates: string;
+  feeHeadCode: string;
+  description: string;
+  status: string;
+  actions: string;
   activeRates: string;
   searchPlaceholder: string;
   category: string;
@@ -154,6 +158,10 @@ export function useTranslations(language: Language): Translations {
       clearFilters: "फिल्टर साफ करा",
       showEntries: "नोंदी दर्शवा",
       filtersActive: "सक्रिय फिल्टर",
+      feeHeadCode: "वर्णन",
+      description: "वर्णन",
+      status: "स्थिती",
+      actions: "कृती",
       download: "डाउनलोड करा",
       selectAll: "सर्व निवडा",
       deleteSelected: "निवडलेले हटवा",
