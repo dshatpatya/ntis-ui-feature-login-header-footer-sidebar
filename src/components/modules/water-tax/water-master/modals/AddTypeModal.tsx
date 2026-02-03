@@ -13,6 +13,7 @@ import { ToggleSwitch } from "../../../../common/ToggleSwitch";
 import { Edit2, Trash2, Plus } from "lucide-react";
 import { default as WTISManagement } from "../WTISManagement";
 import { toast } from "react-toastify";
+import { confirmDeleteToast } from "@/components/common/confirmDeleteToast";
 
 interface AddTypeModalProps {
   open: boolean;
@@ -28,7 +29,7 @@ interface AddTypeModalProps {
   handleEditType: (type: { id: string | number, name: string, description: string }) => void;
   handleSaveEditType: () => void;
   handleCancelEditType: () => void;
-  confirmDeleteToast: (cb: () => void) => void;
+  onRequestDelete: (id: number) => void;
   handleDeleteConnectionType: (id: number) => void;
   t: any;
 }
@@ -47,7 +48,7 @@ const AddTypeModal: React.FC<AddTypeModalProps> = ({
   handleEditType,
   handleSaveEditType,
   handleCancelEditType,
-  confirmDeleteToast,
+  onRequestDelete,
   handleDeleteConnectionType,
   t,
 }) => {
@@ -67,6 +68,7 @@ const AddTypeModal: React.FC<AddTypeModalProps> = ({
   const [editName, setEditName] = useState<string>("");
   const [typeReloadKey, setTypeReloadKey] = useState(0);
   const { addConnectionType, updateConnectionType, deleteConnectionType, refreshAll } = useMasterData();
+
 
 
   // Add new connection type (POST)
@@ -146,14 +148,9 @@ const AddTypeModal: React.FC<AddTypeModalProps> = ({
 
   // Delete (DELETE) connection type
   const handleDeleteTypeRow = async (id: number) => {
-    try {
-      await deleteConnectionType(id);
-      setTimeout(() => setTypeReloadKey(prev => prev + 1), 300);
-      if (typeof refreshAll === 'function') await refreshAll();
-      toast.success("Type deleted successfully");
-    } catch (e) {
-      toast.error("Failed to delete type");
-    }
+    confirmDeleteToast(async () => {
+      await onRequestDelete(id);
+    });
   };
 
   
@@ -332,7 +329,7 @@ const filteredTypes = connectionTypes.filter(t =>
                               <Edit2 className="h-3.5 w-3.5" />
                             </Button>
                             <Button
-                              onClick={() => confirmDeleteToast(() => handleDeleteTypeRow(Number(id)))}
+                              onClick={() => handleDeleteTypeRow(Number(id))}
                               variant="ghost"
                               size="sm"
                               className="h-7 px-2 text-red-600 hover:bg-red-100 hover:text-red-700"
@@ -388,6 +385,7 @@ const filteredTypes = connectionTypes.filter(t =>
           {t.close}
         </Button>
       </div>
+      {/* ConfirmDeleteDialog removed, revert to toast-based confirm */}
     </DialogContent>
   </Dialog>
 );

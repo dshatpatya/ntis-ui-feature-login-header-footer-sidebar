@@ -68,6 +68,7 @@ import type { Ward } from "@/hooks/water-master/useWards";
 import apiService from "@/lib/api/apiService";
 import BillingCycleMaster from "@/components/modules/water-tax/water-master/BillingCycleMaster";
 import NewConnectionBillingMaster from "@/components/modules/water-tax/water-master/FeeHeadRateMaster";
+import FeeHeadRateMasterSSR from "@/components/modules/water-tax/water-master/FeeHeadRateMasterSSR";
 import type { Language } from "@/app/water-master/page"; // Adjust the import path as needed
 
 
@@ -77,6 +78,13 @@ interface WTISManagementProps {
 }
 
 export default function WTISManagement({ language, waterRates }: WTISManagementProps) {
+
+  // Delete handler (revert to toast-based confirm)
+  const handleDeleteWithConfirm = (deleteFn: (id: number) => void, id: number) => {
+    confirmDeleteToast(() => {
+      deleteFn(id);
+    });
+  };
 
   const [lookupsReady, setLookupsReady] = useState(false);
   useEffect(() => {
@@ -1277,8 +1285,11 @@ export default function WTISManagement({ language, waterRates }: WTISManagementP
                       handleCancelEditZone={handleCancelEditZone}
                       deleteZone={handleDeleteZone}
                       toast={toast}
-                      confirmDeleteToast={confirmDeleteToast}
+
                       refreshAll={refreshAll}
+                      onRequestDelete={(id) => {
+                        handleDeleteWithConfirm(deleteZone, id);
+                      }}
                     />
 
                     {/* Add Ward Modal */}
@@ -1312,7 +1323,7 @@ export default function WTISManagement({ language, waterRates }: WTISManagementP
                       handleCancelEditWard={handleCancelEditWard}
                       refreshAll={refreshAll}
                       toast={toast}
-                      confirmDeleteToast={confirmDeleteToast}
+
                       deleteWard={handleDeleteWard}
                       setShowAddWardModal={setShowAddWardModal}
                       t={t}
@@ -1322,6 +1333,9 @@ export default function WTISManagement({ language, waterRates }: WTISManagementP
                       setEditingWardSequenceNo={setEditingSequenceNo}
                       editingWardActive={editingZoneActive}
                       setEditingWardActive={setEditingZoneActive}
+                      onRequestDelete={(id) => {
+                        handleDeleteWithConfirm(deleteWard, id);
+                      }}
                     />
                     <Button
                       data-testid="add-category-btn"
@@ -1619,11 +1633,7 @@ export default function WTISManagement({ language, waterRates }: WTISManagementP
                               size="sm"
                               variant="ghost"
                               onClick={() => {
-                                if (typeof deleteRate === "function") {
-                                  confirmDeleteToast(() => deleteRate(rate.id));
-                                } else {
-                                  toast.error("Delete function is not available.");
-                                }
+                                handleDeleteWithConfirm((id) => { if (deleteRate) deleteRate(id); }, rate.id);
                               }}
                               className="h-7 px-2 text-red-600 hover:bg-red-50"
                             >
@@ -1900,6 +1910,9 @@ export default function WTISManagement({ language, waterRates }: WTISManagementP
               categories={categories}
               handleDeleteCategory={handleDeleteCategory}
               toast={toast}
+              onRequestDelete={(id) => {
+                handleDeleteWithConfirm(deleteCategory, id);
+              }}
             />
 
 
@@ -1919,13 +1932,16 @@ export default function WTISManagement({ language, waterRates }: WTISManagementP
               handleEditType={handleEditType}
               handleSaveEditType={handleSaveEditType}
               handleCancelEditType={handleCancelEditType}
-              confirmDeleteToast={confirmDeleteToast}
+
               handleDeleteConnectionType={async (id) => {
                 await handleDeleteConnectionType(id);
                 setTimeout(() => setTypeReloadKey(prev => prev + 1), 300);
                 if (typeof refreshAll === 'function') await refreshAll();
               }}
               t={t}
+              onRequestDelete={(id) => {
+                handleDeleteWithConfirm(deleteConnectionType, id);
+              }}
             />
             {/* Add Size Modal - */}
             <AddSizeModal
@@ -1965,9 +1981,12 @@ export default function WTISManagement({ language, waterRates }: WTISManagementP
               handleEditSize={handleEditSize}
               handleSaveEditSize={handleSaveEditSize}
               handleCancelEditSize={handleCancelEditSize}
-              confirmDeleteToast={confirmDeleteToast}
+
               handleDeleteTapSize={handleDeleteTapSize}
               t={t}
+              onRequestDelete={(id) => {
+                handleDeleteWithConfirm(deleteTapSize, id);
+              }}
             />
 
             {/* Rate Chart Modal */}

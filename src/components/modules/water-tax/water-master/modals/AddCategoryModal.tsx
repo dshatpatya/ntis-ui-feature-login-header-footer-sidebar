@@ -5,6 +5,7 @@ import { Button } from "../../../../common/Button";
 import { categoryActions } from "@/app/water-master/waterRateActions";
 import { Plus, Edit2, Trash2 } from "lucide-react";
 import { confirmDeleteToast } from "@/components/common/confirmDeleteToast";
+
 import { ToggleSwitch } from "../../../../common/ToggleSwitch";
 
 interface AddCategoryModalProps {
@@ -24,6 +25,7 @@ interface AddCategoryModalProps {
   categories: any[];
   handleDeleteCategory: (id: number) => Promise<void>;
   toast: any;
+  onRequestDelete: (id: number) => void;
 }
 
 const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
@@ -42,6 +44,7 @@ const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
   categories,
   handleDeleteCategory,
   toast,
+  onRequestDelete,
 }) => {
   const [currentPage, setCurrentPage] = React.useState(1);
   const entriesPerPage = 4;
@@ -106,6 +109,14 @@ const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
     setEditingCategorySeqNo("");
     setEditingCategoryStatus(true);
   };
+
+  // Delete (DELETE) category
+  const handleDeleteCategoryRow = async (id: number) => {
+    confirmDeleteToast(async () => {
+      await onRequestDelete(id);
+    });
+  };
+
   React.useEffect(() => {
     if (currentPage > totalPages) setCurrentPage(1);
   }, [categories.length, totalPages]);
@@ -273,7 +284,7 @@ const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
                         <Button
                           size="sm"
                           variant="ghost"
-                          onClick={() => { confirmDeleteToast(() => handleDeleteCategory(cat.ConnectionCategoryID)); }}
+                          onClick={() => handleDeleteCategoryRow(cat.ConnectionCategoryID)}
                           className="h-7 px-2 text-red-600 hover:bg-red-50"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -324,6 +335,7 @@ const AddCategoryModal: React.FC<AddCategoryModalProps> = ({
           Close
         </Button>
       </div>
+      {/* ConfirmDeleteDialog removed, revert to toast-based confirm */}
     </DialogContent>
   </Dialog>
   );

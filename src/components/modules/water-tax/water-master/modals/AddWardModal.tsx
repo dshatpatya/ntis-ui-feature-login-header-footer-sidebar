@@ -10,6 +10,7 @@ import { Button } from "../../../../common/Button";
 import { Input } from "../../../../common/Input";
 import { ToggleSwitch } from "../../../../common/ToggleSwitch";
 import { Plus, Edit2, Trash2 } from "lucide-react";
+import { confirmDeleteToast } from "@/components/common/confirmDeleteToast";
 
 // Types for props
 interface Zone {
@@ -61,7 +62,7 @@ interface AddWardModalProps {
   handleCancelEditWard: () => void;
   refreshAll?: () => Promise<void>;
   toast: any;
-  confirmDeleteToast: (cb: () => void) => void;
+  onRequestDelete: (id: number) => void;
   deleteWard: (id: number) => void;
   setShowAddWardModal: (open: boolean) => void;
   t: any;
@@ -99,7 +100,7 @@ const AddWardModal: React.FC<AddWardModalProps> = ({
   handleCancelEditWard,
   refreshAll,
   toast,
-  confirmDeleteToast,
+  onRequestDelete,
   deleteWard,
   setShowAddWardModal,
   t,
@@ -124,6 +125,13 @@ const AddWardModal: React.FC<AddWardModalProps> = ({
   React.useEffect(() => {
     if (currentPage > totalPages) setCurrentPage(1);
   }, [filteredWards.length, totalPages]);
+
+  // Delete handler (revert to toast-based confirm)
+  const handleDeleteWardRow = (id: number) => {
+    confirmDeleteToast(async () => {
+      await onRequestDelete(id);
+    });
+  };
 
   return (
   <Dialog open={open} onOpenChange={onOpenChange}>
@@ -293,15 +301,7 @@ const AddWardModal: React.FC<AddWardModalProps> = ({
                             <Edit2 className="h-3.5 w-3.5" />
                           </Button>
                           <Button
-                            onClick={async () => {
-                              try {
-                                confirmDeleteToast(() => deleteWard(ward.wardID));
-                                toast.success(`Ward "${ward.description}" deleted successfully.`);
-                                if (typeof refreshAll === 'function') await refreshAll();
-                              } catch (error) {
-                                toast.error(`Failed to delete ward "${ward.description}".`);
-                              }
-                            }}
+                            onClick={() => handleDeleteWardRow(ward.wardID)}
                             variant="ghost"
                             size="sm"
                             className="h-7 px-2 text-red-600 hover:bg-red-100 hover:text-red-700"
@@ -355,6 +355,7 @@ const AddWardModal: React.FC<AddWardModalProps> = ({
           Close
         </Button>
       </div>
+      {/* ConfirmDeleteDialog removed, revert to toast-based confirm */}
     </DialogContent>
   </Dialog>
   );

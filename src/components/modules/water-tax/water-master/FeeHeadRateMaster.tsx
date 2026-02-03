@@ -1,6 +1,9 @@
+// Ensure modalFeeHeads is always in sync with feeHeads when modal opens
+  
 'use client';
 
 import React, { useEffect, useState, useMemo, Suspense, lazy } from 'react';
+import { confirmDeleteToast } from '@/components/common/confirmDeleteToast';
 import useSWR from 'swr';
 import { feeHeadActions } from '@/app/water-master/feeHeadActions';
 const Search = lazy(() => import('lucide-react').then(m => ({ default: m.Search })));
@@ -18,14 +21,9 @@ const ChevronRight = lazy(() => import('lucide-react').then(m => ({ default: m.C
 import { useMasterData } from '@/hooks/water-master/useMasterData';
 import { useTranslations } from '@/hooks/water-master/useTranslations';
 
-
-
-
 const NewConnectionBillingMaster = () => {
     // TODO: Replace 'en' with actual language selection from context or props
     const t = useTranslations('en');
-    // Add state for categories (moved inside component)
-    //const [categories, setCategories] = useState<any[]>([]);
 
     // SWR for Fee Heads
     const { data: feeHeadsData, error: feeHeadsError, isLoading: loading } = useSWR('feeHeads', () => feeHeadActions.fetchFeeHeads());
@@ -36,6 +34,11 @@ const NewConnectionBillingMaster = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const entriesPerPage = 10;
 
+    // Fee Head Modal state (move to top for scope)
+    const [modalFeeHeads, setModalFeeHeads] = useState<any[]>([]);
+    const [feeHeadModalMode, setFeeHeadModalMode] = useState<'add' | 'edit'>('add');
+    const [feeHeadModalLoading, setFeeHeadModalLoading] = useState(false);
+    const [feeHeadModalError, setFeeHeadModalError] = useState('');
 
     // SWR for Fee Head Rates
     const { data: feeHeadRatesData, error: feeHeadRatesError, isLoading: loadingRates } = useSWR('feeHeadRates', () => feeHeadActions.fetchFeeHeadRates());
@@ -47,10 +50,8 @@ const NewConnectionBillingMaster = () => {
     const {
         categories,
         connectionTypes,
-         tapSizes,
+        tapSizes,
     } = useMasterData();
-
-    // Remove useEffect for fetching feeHeads and feeHeadRates (now handled by SWR)
 
     // Filtered and paginated data
     const filteredFeeHeads = useMemo(() => feeHeads.filter(fh =>
@@ -73,7 +74,6 @@ const NewConnectionBillingMaster = () => {
     const [showFeeHeadModal, setShowFeeHeadModal] = useState(false);
     const [showRateModal, setShowRateModal] = useState(false);
 
-
     // Fee Head Modal form state
     const [feeHeadForm, setFeeHeadForm] = useState({
         feeHeadID: null,
@@ -82,29 +82,8 @@ const NewConnectionBillingMaster = () => {
         isActive: true,
         description: '',
     });
-    const [feeHeadModalMode, setFeeHeadModalMode] = useState<'add' | 'edit'>('add');
-    const [feeHeadModalLoading, setFeeHeadModalLoading] = useState(false);
-    const [feeHeadModalError, setFeeHeadModalError] = useState('');
 
-    // Modal Fee Head Table (local state for instant update)
-    const [modalFeeHeads, setModalFeeHeads] = useState<any[]>([]);
-
-    // Sync modalFeeHeads with feeHeads when modal opens
-    React.useEffect(() => {
-        if (showFeeHeadModal) setModalFeeHeads(feeHeads);
-        // Only run when modal is opened
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [showFeeHeadModal]);
-
-    // Reset form when opening modal in add mode
-    const openAddFeeHeadModal = () => {
-        setFeeHeadForm({ feeHeadID: null, descriptionEnglish: '', feeHeadCode: '', isActive: true, description: '' });
-        setFeeHeadModalMode('add');
-        setShowFeeHeadModal(true);
-        setFeeHeadModalError('');
-    };
-
-    // Handle Add or Update
+    // Handle Add/Update Fee Head
     const handleAddOrUpdateFeeHead = async () => {
         setFeeHeadModalLoading(true);
         setFeeHeadModalError('');
@@ -128,9 +107,7 @@ const NewConnectionBillingMaster = () => {
             }
             // Refresh list
             const data = await feeHeadActions.fetchFeeHeads();
-            // SWR: mutate feeHeads
             setModalFeeHeads((data as { items?: any[] }).items || []);
-            // Optionally, useSWR's mutate to revalidate
             setFeeHeadForm({ feeHeadID: null, descriptionEnglish: '', feeHeadCode: '', isActive: true, description: '' });
             setFeeHeadModalMode('add');
         } catch (err: any) {
@@ -139,6 +116,11 @@ const NewConnectionBillingMaster = () => {
         setFeeHeadModalLoading(false);
     };
 
+    React.useEffect(() => {
+        if (showFeeHeadModal) {
+            setModalFeeHeads(feeHeads);
+        }
+    }, [showFeeHeadModal, feeHeads]);
     // Handle Edit
     const handleEditFeeHead = (fh: any) => {
         setFeeHeadForm({
@@ -152,20 +134,33 @@ const NewConnectionBillingMaster = () => {
         setFeeHeadModalError('');
     };
 
-    // Handle Delete
-    const handleDeleteFeeHead = async (id: string | number) => {
-        if (!window.confirm('Are you sure you want to delete this Fee Head?')) return;
-        setFeeHeadModalLoading(true);
-        try {
-            await feeHeadActions.deleteFeeHead(id);
-            const data = await feeHeadActions.fetchFeeHeads();
-            setModalFeeHeads((data as { items?: any[] }).items || []);
-        } catch (err: any) {
-            setFeeHeadModalError(err.message || 'Error deleting Fee Head');
-        }
-        setFeeHeadModalLoading(false);
+    // Handle Delete (toast-based confirm, single definition)
+    const handleDeleteFeeHead = (id: string | number) => {
+        confirmDeleteToast(async () => {
+            setFeeHeadModalLoading(true);
+            try {
+                await feeHeadActions.deleteFeeHead(id);
+                const data = await feeHeadActions.fetchFeeHeads();
+                setModalFeeHeads((data as { items?: any[] }).items || []);
+            } catch (err: any) {
+                setFeeHeadModalError(err.message || 'Error deleting Fee Head');
+            }
+            setFeeHeadModalLoading(false);
+        });
     };
-
+    const handleDeleteRate = (id: string | number) => {
+        confirmDeleteToast(async () => {
+            setRateModalLoading(true);
+            try {
+                await feeHeadActions.deleteFeeHeadRate(id);
+                const data = await feeHeadActions.fetchFeeHeadRates();
+                setModalFeeHeadRates((data as { items?: any[] }).items || []);
+            } catch (err: any) {
+                setRateModalError(err.message || 'Error deleting Fee Rate');
+            }
+            setRateModalLoading(false);
+        });
+    };
 
     // Fee Rate Modal CRUD state
     const [rateForm, setRateForm] = useState({
@@ -190,7 +185,7 @@ const NewConnectionBillingMaster = () => {
         if (showRateModal) setModalFeeHeadRates(feeHeadRates);
         // Only run when modal is opened
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [showRateModal]);
+    }, [showRateModal, feeHeadRates]);
 
     // Reset form when opening modal in add mode
     const openAddRateModal = () => {
@@ -245,9 +240,7 @@ const NewConnectionBillingMaster = () => {
             }
             // Refresh list
             const data = await feeHeadActions.fetchFeeHeadRates();
-            // SWR: mutate feeHeadRates
             setModalFeeHeadRates((data as { items?: any[] }).items || []);
-            // Optionally, useSWR's mutate to revalidate
             setRateForm({
                 feeHead: '',
                 category: '',
@@ -285,21 +278,9 @@ const NewConnectionBillingMaster = () => {
         setRateModalError('');
     };
 
-    // Delete Fee Rate
-    const handleDeleteRate = async (id: string | number) => {
-        if (!window.confirm('Are you sure you want to delete this Fee Rate?')) return;
-        setRateModalLoading(true);
-        try {
-            await feeHeadActions.deleteFeeHeadRate(id);
-            const data = await feeHeadActions.fetchFeeHeadRates();
-            setModalFeeHeadRates((data as { items?: any[] }).items || []);
-        } catch (err: any) {
-            setRateModalError(err.message || 'Error deleting Fee Rate');
-        }
-        setRateModalLoading(false);
-    };
-
     return (
+        <>
+        {/* ConfirmDeleteDialog removed, using toast-based confirm only */}
         <Suspense fallback={<div>Loading...</div>}>
             <div className="space-y-2">
                 {/* Statistics Cards */}
@@ -524,6 +505,7 @@ const NewConnectionBillingMaster = () => {
 
                     {/* Fee Rate Modal */}
                     {showRateModal && (
+                        <div>
                         <div className="fixed inset-0 flex items-center justify-center p-4 z-50">
                             <div className="bg-white rounded-2xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto">
                                 {/* Modal Header */}
@@ -595,7 +577,7 @@ const NewConnectionBillingMaster = () => {
                                                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm"
                                             >
                                                 <option value="">Select Size</option>
-                                              {tapSizes.map(size => (
+                                                {tapSizes.map(size => (
                                                     <option key={size.PipeSizeID} value={size.PipeSizeID}>{size.DiameterMM}</option>
                                                 ))}
                                             </select>
@@ -670,7 +652,7 @@ const NewConnectionBillingMaster = () => {
                                                     <th className="px-2 py-2 border border-gray-200">Actions</th>
                                                 </tr>
                                             </thead>
-                                            <tbody>
+                                           <tbody>
                                                 {modalFeeHeadRates.map((rate, idx) => {
                                                     const feeHead = feeHeads.find(fh => fh.feeHeadID === rate.feeHeadID);
                                                     return (
@@ -709,11 +691,12 @@ const NewConnectionBillingMaster = () => {
                                 </div>
                             </div>
                         </div>
+                        </div>
                     )}
                 </div>
             </div>
+            
             {/* Table: Fee Head Rate Master (with new header) */}
-
             <div className="bg-white rounded-lg border border-gray-200 overflow-x-auto mt-6">
                 {loadingRates ? (
                     <div className="flex items-center justify-center py-10 text-gray-400">Loading...</div>
@@ -790,11 +773,9 @@ const NewConnectionBillingMaster = () => {
                     </>
                 )}
             </div>
-
-
-
             </div>
         </Suspense>
+        </>
     );
 };
 

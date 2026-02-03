@@ -286,17 +286,21 @@ export default function BillingCycleMaster({ language }: BillingCycleMasterProps
     }
   }, [editingCycle, formData, categories, fetchBillingCycles, setShowModal, setLoading, toast]);
 
-  const handleDelete = useCallback(async (id: number) => {
-    setLoading(true);
-    try {
-      await billingCycleActions.deleteBillingCycle(id);
-      toast.success("Billing cycle deleted successfully");
-      fetchBillingCycles();
-    } catch {
-      toast.error("Failed to delete billing cycle");
-    } finally {
-      setLoading(false);
-    }
+
+  // Delete handler (revert to toast-based confirm)
+  const handleDelete = useCallback((id: number) => {
+    confirmDeleteToast(async () => {
+      setLoading(true);
+      try {
+        await billingCycleActions.deleteBillingCycle(id);
+        toast.success("Billing cycle deleted successfully");
+        fetchBillingCycles();
+      } catch {
+        toast.error("Failed to delete billing cycle");
+      } finally {
+        setLoading(false);
+      }
+    });
   }, [fetchBillingCycles, setLoading, toast]);
 
   const toggleStatus = useCallback((id: number) => {
@@ -488,12 +492,13 @@ export default function BillingCycleMaster({ language }: BillingCycleMasterProps
                         size="sm"
                         variant="ghost"
                         onClick={() => {
-                          confirmDeleteToast(() => handleDelete(cycle.id));
+                          handleDelete(cycle.id);
                         }}
                         className="h-7 px-2 text-red-600 hover:bg-red-50"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
+                      {/* ConfirmDeleteDialog removed, revert to toast-based confirm */}
                     </div>
                   </td>
                 </tr>
